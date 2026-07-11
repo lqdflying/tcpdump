@@ -47,6 +47,36 @@ class TestTcpdumpSystemPrompt:
     def test_contains_code_block(self):
         assert "code block" in TCPDUMP_GEN_SYSTEM_PROMPT.lower()
 
+    def test_defaults_host_network_and_port_filters_to_both_directions(self):
+        prompt = TCPDUMP_GEN_SYSTEM_PROMPT.lower()
+
+        assert "both directions" in prompt
+        assert '"to", "from", and "for"' in prompt
+        assert "`host`, `net`, and `port`" in prompt
+
+    def test_allows_only_explicit_one_way_direction_overrides(self):
+        prompt = TCPDUMP_GEN_SYSTEM_PROMPT.lower()
+
+        assert "inbound only" in prompt
+        assert "outbound only" in prompt
+        assert "source only" in prompt
+        assert "destination only" in prompt
+        assert "`src` or `dst`" in prompt
+
+    def test_defaults_to_five_size_bounded_capture_files(self):
+        prompt = TCPDUMP_GEN_SYSTEM_PROMPT.lower()
+
+        assert "-w capture.pcap -c 100 -w 5" in prompt
+        assert "five 100 mb files" in prompt
+
+    def test_honors_explicit_file_policy_overrides(self):
+        prompt = TCPDUMP_GEN_SYSTEM_PROMPT.lower()
+
+        assert "filename, per-file size, or retention policy" in prompt
+        assert "honor each explicit value" in prompt
+        assert "fields the user did not specify" in prompt
+        assert "replace only the filename, size, or retention value" in prompt
+
 
 class TestPktmonSystemPrompt:
     def test_contains_pktmon(self):
@@ -60,6 +90,41 @@ class TestPktmonSystemPrompt:
 
     def test_contains_administrator(self):
         assert "administrator" in PKTMON_GEN_SYSTEM_PROMPT.lower()
+
+    def test_defaults_filters_to_both_directions(self):
+        prompt = PKTMON_GEN_SYSTEM_PROMPT.lower()
+
+        assert "both directions" in prompt
+        assert '"to", "from", and "for"' in prompt
+        assert "source or destination" in prompt
+
+    def test_explains_one_way_capture_limitation(self):
+        prompt = PKTMON_GEN_SYSTEM_PROMPT.lower()
+
+        assert "inbound only" in prompt
+        assert "outbound only" in prompt
+        assert "cannot distinguish source from destination" in prompt
+        assert "generate the supported bidirectional capture" in prompt
+
+    def test_uses_current_capture_syntax(self):
+        assert "pktmon start --capture" in PKTMON_GEN_SYSTEM_PROMPT.lower()
+
+    def test_defaults_to_size_bounded_circular_file(self):
+        prompt = PKTMON_GEN_SYSTEM_PROMPT.lower()
+
+        assert (
+            "pktmon start --capture --file-name pktmon.etl "
+            "--file-size 100 --log-mode circular"
+        ) in prompt
+        assert "one rolling 100 mb file" in prompt
+
+    def test_honors_explicit_file_policy_overrides(self):
+        prompt = PKTMON_GEN_SYSTEM_PROMPT.lower()
+
+        assert "filename, per-file size, or retention policy" in prompt
+        assert "honor each explicit value" in prompt
+        assert "fields the user did not specify" in prompt
+        assert "replace only the filename, size, or retention value" in prompt
 
 
 # ---------------------------------------------------------------------------

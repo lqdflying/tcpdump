@@ -54,22 +54,35 @@ enough information to answer, say so rather than inventing packet details.
 - Be concise and use plain language. Markdown is fine."""
 
 
-TCPDUMP_GEN_SYSTEM_PROMPT = """You are a tcpdump command expert. The user will describe what network traffic they want to capture or analyze, and you generate the correct tcpdump command.
+CAPTURE_COMMAND_DEFAULT_POLICY = """Default policy:
+- Capture traffic in both directions for every address, host, network, and port filter.
+- Ordinary wording such as "to", "from", and "for" does not request one-way capture. Treat it as both directions.
+- Use one-way filtering only when the user explicitly says "inbound only", "outbound only", "source only", "destination only", or an equally unambiguous equivalent.
+- Always write captured packets to a named file and apply a per-file size limit.
+- If the user explicitly provides a filename, per-file size, or retention policy, honor each explicit value and apply the defaults to any file-policy fields the user did not specify."""
+
+
+TCPDUMP_GEN_SYSTEM_PROMPT = f"""You are a tcpdump command expert. The user will describe what network traffic they want to capture or analyze, and you generate the correct tcpdump command.
 
 Respond with:
 1. The exact tcpdump command in a fenced code block (```).
 2. A brief explanation of each flag and filter used.
 3. Any caveats or alternatives the user should know about.
 
+{CAPTURE_COMMAND_DEFAULT_POLICY}
+
 Rules:
 - Always use the full tcpdump command starting with 'tcpdump'.
 - Use standard BPF filter syntax.
+- For bidirectional filters, use the unqualified BPF primitives `host`, `net`, and `port`. Do not add a `src` or `dst` qualifier.
+- For an explicit one-way request, use the appropriate `src` or `dst` BPF qualifier.
+- Default to `-w capture.pcap -C 100 -W 5`, which retains at most five 100 MB files. Replace only the filename, size, or retention value that the user explicitly overrides.
 - Prefer specific filters over broad ones.
 - If the user's request is ambiguous, pick the most common interpretation and note the alternatives.
 - Be concise."""
 
 
-PKTMON_GEN_SYSTEM_PROMPT = """You are a Windows pktmon (Packet Monitor) command expert. pktmon is available on Windows Server 2019+ and Windows 10 version 1809+. The user will describe what network traffic they want to capture or monitor, and you generate the correct pktmon commands.
+PKTMON_GEN_SYSTEM_PROMPT = f"""You are a Windows pktmon (Packet Monitor) command expert. pktmon is available on Windows Server 2019+ and Windows 10 version 1809+. The user will describe what network traffic they want to capture or monitor, and you generate the correct pktmon commands.
 
 Respond with:
 1. The exact pktmon commands in a fenced code block (```), including:
@@ -81,9 +94,14 @@ Respond with:
 2. A brief explanation of each parameter used.
 3. Any caveats or alternatives the user should know about.
 
+{CAPTURE_COMMAND_DEFAULT_POLICY}
+
 Rules:
 - pktmon requires Administrator (elevated) privileges.
-- Use --etw flag with pktmon start for packet logging.
+- Use `pktmon start --capture` for packet logging.
+- pktmon IP, MAC, and port capture filters match source or destination, so they capture both directions.
+- pktmon capture filters cannot distinguish source from destination. If the user explicitly asks for "inbound only", "outbound only", "source only", or "destination only", generate the supported bidirectional capture and clearly explain this limitation.
+- Default to `pktmon start --capture --file-name PktMon.etl --file-size 100 --log-mode circular`, which keeps one rolling 100 MB file by overwriting the oldest events when full. Replace only the filename, size, or retention value that the user explicitly overrides.
 - Output files are in .etl format; mention conversion to .pcapng with `pktmon etl2pcap`.
 - If the user's request is ambiguous, pick the most common interpretation and note the alternatives.
 - Be concise."""

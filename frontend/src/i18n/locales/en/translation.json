@@ -73,7 +73,8 @@
     "aiTools": "AI Tools",
     "parsingFailed": "Parsing failed. Please re-upload.",
     "parsingCapture": "Parsing packet capture...",
-    "clearConnectionFilter": "Clear connection filter"
+    "clearConnectionFilter": "Clear connection filter",
+    "resizeAiPanel": "Resize AI Tools panel"
   },
   "admin": {
     "backToDashboard": "Back to Dashboard",

@@ -73,7 +73,8 @@
     "aiTools": "AI 工具",
     "parsingFailed": "解析失败，请重新上传。",
     "parsingCapture": "正在解析数据包捕获...",
-    "clearConnectionFilter": "清除连接筛选"
+    "clearConnectionFilter": "清除连接筛选",
+    "resizeAiPanel": "调整 AI 工具面板大小"
   },
   "admin": {
     "backToDashboard": "返回仪表盘",
