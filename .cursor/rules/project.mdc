@@ -58,7 +58,7 @@ pcapGo/
 - **Backend**: Python 3.12, FastAPI, SQLAlchemy 2 (async + asyncpg), Alembic, Pydantic v2, scapy
 - **Database**: PostgreSQL 16
 - **Frontend**: React 18, TypeScript, Vite, Tailwind CSS, TanStack Query, TanStack Virtual
-- **Auth**: GitHub OAuth via authlib + JWT cookie (`pcap_session`) using python-jose; login is gated by the `allowed_users` allowlist and `User.role`
+- **Auth**: GitHub OAuth via authlib + JWT cookie (`pcap_session`) using PyJWT; login is gated by the `allowed_users` allowlist and `User.role`
 - **LLM**: OpenAI SDK (configurable base_url for any compatible API)
 - **Infra**: Docker Compose, Nginx
 

@@ -3,8 +3,9 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone, timedelta
 
-from jose import JWTError, jwt
 from fastapi import Depends, Request, HTTPException, status
+import jwt
+from jwt.exceptions import InvalidTokenError
 
 from app.config import settings
 
@@ -17,7 +18,7 @@ def create_access_token(user_id: uuid.UUID, login: str) -> str:
         "iat": now,
         "exp": now + timedelta(minutes=settings.jwt_expire_minutes),
     }
-    return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
+    return str(jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm))
 
 
 def decode_access_token(token: str) -> dict:
@@ -55,7 +56,7 @@ async def get_current_user(request: Request):
 
     try:
         payload = decode_access_token(token)
-    except JWTError:
+    except InvalidTokenError:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
 
     user_id = payload.get("sub")

@@ -190,7 +190,7 @@ class TestAuthMe:
 
     async def test_expired_token_returns_401(self, test_client):
         from datetime import datetime, timezone, timedelta
-        from jose import jwt
+        import jwt
 
         expired = jwt.encode(
             {

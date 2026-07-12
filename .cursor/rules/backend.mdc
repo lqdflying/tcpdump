@@ -7,7 +7,7 @@ alwaysApply: false
 # Backend Development Rules
 
 ## Stack
-Python 3.12, FastAPI, SQLAlchemy 2 (async), Alembic, Pydantic v2, scapy, python-jose (JWT), authlib (OAuth), httpx, OpenAI SDK, aiofiles, python-multipart, itsdangerous, psycopg2-binary (Alembic sync driver), geoip2.
+Python 3.12, FastAPI, SQLAlchemy 2 (async), Alembic, Pydantic v2, scapy, PyJWT (JWT), authlib (OAuth), httpx, OpenAI SDK, aiofiles, python-multipart, itsdangerous, psycopg2-binary (Alembic sync driver), geoip2.
 
 ## Database
 - All database access goes through `async_session` from `app.db.session`.
@@ -99,6 +99,6 @@ Python 3.12, FastAPI, SQLAlchemy 2 (async), Alembic, Pydantic v2, scapy, python-
 ## Key Dependencies
 ```
 fastapi, uvicorn, sqlalchemy[asyncio], asyncpg, alembic, pydantic-settings
-scapy, python-jose[cryptography], authlib, httpx, openai, python-multipart,
+scapy, PyJWT[crypto], authlib, httpx, openai, python-multipart,
 aiofiles, itsdangerous, psycopg2-binary, geoip2
 ```

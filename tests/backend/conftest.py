@@ -237,7 +237,7 @@ async def auth_user(_session_engine, auth_user_data):
 @pytest.fixture
 def auth_token(auth_user):
     from datetime import datetime, timezone, timedelta
-    from jose import jwt
+    import jwt
     payload = {
         "sub": str(auth_user.id),
         "login": auth_user.login,

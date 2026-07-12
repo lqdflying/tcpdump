@@ -3,9 +3,10 @@
 import uuid
 from datetime import datetime, timezone, timedelta
 
+import jwt
 import pytest
-from jose import JWTError, jwt
 from fastapi import HTTPException
+from jwt.exceptions import InvalidTokenError
 
 from app.core.security import (
     create_access_token,
@@ -61,12 +62,33 @@ class TestTokenDecoding:
         payload = decode_access_token(token)
         assert payload["sub"] == str(user_id)
 
+    def test_decode_legacy_python_jose_token(self, monkeypatch):
+        compatibility_settings = Settings(
+            jwt_secret="compatibility-secret",
+            jwt_algorithm="HS256",
+            jwt_expire_minutes=60,
+            public_base_url="http://localhost",
+        )
+        monkeypatch.setattr("app.core.security.settings", compatibility_settings)
+        legacy_token = (
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9."
+            "eyJzdWIiOiIwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDEi"
+            "LCJsb2dpbiI6ImxlZ2FjeS11c2VyIiwiaWF0IjoxNzA0MDY3MjAwLCJleHAi"
+            "OjQwNzA5MDg4MDB9."
+            "wbu7sPKn8Px0U7hdt0sSZZHPQzNozR5ofjwfOvu-ezk"
+        )
+
+        payload = decode_access_token(legacy_token)
+
+        assert payload["sub"] == "00000000-0000-0000-0000-000000000001"
+        assert payload["login"] == "legacy-user"
+
     def test_decode_tampered(self, settings, monkeypatch):
         monkeypatch.setattr("app.core.security.settings", settings)
         user_id = uuid.uuid4()
         token = create_access_token(user_id, "testuser")
         tampered = token[:-5] + "xxxxx"
-        with pytest.raises(JWTError):
+        with pytest.raises(InvalidTokenError):
             decode_access_token(tampered)
 
     def test_decode_wrong_secret(self, settings, monkeypatch):
@@ -74,7 +96,7 @@ class TestTokenDecoding:
         user_id = uuid.uuid4()
         token = create_access_token(user_id, "testuser")
         # Try decoding with wrong secret
-        with pytest.raises(JWTError):
+        with pytest.raises(InvalidTokenError):
             jwt.decode(token, "wrong-secret", algorithms=[settings.jwt_algorithm])
 
     def test_decode_expired(self, settings, monkeypatch):
@@ -88,7 +110,7 @@ class TestTokenDecoding:
             "exp": now - timedelta(hours=1),
         }
         token = jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
-        with pytest.raises(JWTError):
+        with pytest.raises(InvalidTokenError):
             decode_access_token(token)
 
 
