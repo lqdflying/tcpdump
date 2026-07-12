@@ -58,6 +58,8 @@ import {
   uploadCapture,
   deleteCapture,
   getPackets,
+  getAllPacketIndices,
+  getAllSessionPacketIndices,
   getPacketDetail,
   getStatistics,
   listAllowedUsers,
@@ -328,6 +330,92 @@ describe("API client", () => {
       const url = mockGet.mock.calls[0][0] as string;
       expect(url).toContain("offset=0");
       expect(url).toContain("limit=200");
+    });
+
+    it("collects every filtered packet index across API pages", async () => {
+      mockGet
+        .mockResolvedValueOnce({
+          data: {
+            items: [
+              { idx: 12 },
+              { idx: 27 },
+            ],
+            total: 10_002,
+            offset: 0,
+            limit: 10_000,
+          },
+        })
+        .mockResolvedValueOnce({
+          data: {
+            items: [
+              { idx: 40_001 },
+              { idx: 40_099 },
+            ],
+            total: 10_002,
+            offset: 10_000,
+            limit: 10_000,
+          },
+        });
+
+      const result = await getAllPacketIndices("cap-1", "tcp", "reset");
+
+      expect(result).toEqual([12, 27, 40_001, 40_099]);
+      expect(mockGet).toHaveBeenCalledTimes(2);
+      expect(mockGet.mock.calls[0][0]).toContain(
+        "/api/captures/cap-1/packets?offset=0&limit=10000&proto=tcp&q=reset",
+      );
+      expect(mockGet.mock.calls[1][0]).toContain(
+        "/api/captures/cap-1/packets?offset=10000&limit=10000&proto=tcp&q=reset",
+      );
+    });
+
+    it("collects every connection-filtered packet index across API pages", async () => {
+      mockGet
+        .mockResolvedValueOnce({
+          data: {
+            items: [{ idx: 101 }],
+            total: 10_001,
+            offset: 0,
+            limit: 10_000,
+            src_geo: {},
+            dst_geo: {},
+          },
+        })
+        .mockResolvedValueOnce({
+          data: {
+            items: [{ idx: 20_101 }],
+            total: 10_001,
+            offset: 10_000,
+            limit: 10_000,
+            src_geo: {},
+            dst_geo: {},
+          },
+        });
+
+      const result = await getAllSessionPacketIndices("cap-1", {
+        src_ip: "10.0.0.1",
+        src_port: 443,
+        dst_ip: "10.0.0.2",
+        dst_port: 54_321,
+        proto: "tcp",
+      });
+
+      expect(result).toEqual([101, 20_101]);
+      expect(mockGet).toHaveBeenCalledTimes(2);
+
+      const firstUrl = mockGet.mock.calls[0][0] as string;
+      expect(firstUrl).toContain("/api/captures/cap-1/session-packets?");
+      expect(firstUrl).toContain("src_ip=10.0.0.1");
+      expect(firstUrl).toContain("src_port=443");
+      expect(firstUrl).toContain("dst_ip=10.0.0.2");
+      expect(firstUrl).toContain("dst_port=54321");
+      expect(firstUrl).toContain("proto=tcp");
+      expect(firstUrl).toContain("offset=0");
+      expect(firstUrl).toContain("limit=10000");
+
+      const secondUrl = mockGet.mock.calls[1][0] as string;
+      expect(secondUrl).toContain("offset=10000");
+      expect(secondUrl).toContain("limit=10000");
     });
   });
 

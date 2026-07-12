@@ -157,7 +157,7 @@ export function SessionView({ captureId, conversation, onClose, onJumpToPackets 
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/60"
+      className="modal-scrim fixed inset-0 z-50"
       role="dialog"
       aria-label={t("session.title")}
       onClick={onClose}

@@ -1,17 +1,41 @@
 import { useRef, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { Loader2 } from "lucide-react";
 import type { PacketSummary } from "../api/client";
+import { getProtocolTextClass } from "../lib/protocolColors";
 
 interface Props {
   packets: PacketSummary[];
   selectedIdx: number | null;
   selectedSet: Set<number>;
   onSelect: (idx: number, mode: "single" | "toggle" | "range", pageIndices: number[]) => void;
+  onSelectAll?: () => void;
+  selectAllLoading?: boolean;
+  selectAllError?: string | null;
   loading: boolean;
 }
 
-export function PacketList({ packets, selectedIdx, selectedSet, onSelect, loading }: Props) {
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return (
+    target.isContentEditable ||
+    target.tagName === "INPUT" ||
+    target.tagName === "TEXTAREA" ||
+    target.tagName === "SELECT"
+  );
+}
+
+export function PacketList({
+  packets,
+  selectedIdx,
+  selectedSet,
+  onSelect,
+  onSelectAll,
+  selectAllLoading = false,
+  selectAllError = null,
+  loading,
+}: Props) {
   const { t } = useTranslation();
   const parentRef = useRef<HTMLDivElement>(null);
 
@@ -58,6 +82,18 @@ export function PacketList({ packets, selectedIdx, selectedSet, onSelect, loadin
     if (e.shiftKey) e.preventDefault();
   };
 
+  const handleListKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (
+      (e.ctrlKey || e.metaKey) &&
+      e.key.toLowerCase() === "a" &&
+      !isEditableTarget(e.target) &&
+      onSelectAll
+    ) {
+      e.preventDefault();
+      onSelectAll?.();
+    }
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent, idx: number) => {
     if (e.key !== "Enter" && e.key !== " ") return;
     e.preventDefault();
@@ -70,7 +106,15 @@ export function PacketList({ packets, selectedIdx, selectedSet, onSelect, loadin
   };
 
   return (
-    <div className="flex h-full flex-col">
+    <div
+      className="flex h-full flex-col"
+      onKeyDown={handleListKeyDown}
+      aria-busy={selectAllLoading}
+      aria-label={t("packetList.label")}
+      aria-multiselectable="true"
+      role="grid"
+      tabIndex={0}
+    >
       <div className="flex items-center border-b border-panel-border bg-panel-header px-2 py-1 text-[11px] font-medium text-panel-muted select-none">
         <span className="w-12">{t("packetList.no")}</span>
         <span className="w-28">{t("packetList.time")}</span>
@@ -79,6 +123,17 @@ export function PacketList({ packets, selectedIdx, selectedSet, onSelect, loadin
         <span className="w-12">{t("packetList.proto")}</span>
         <span className="w-12">{t("packetList.len")}</span>
         <span className="flex-1">{t("packetList.info")}</span>
+        {selectAllLoading && (
+          <span className="inline-flex shrink-0 items-center gap-1 text-panel-accent">
+            <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+            {t("packetList.selectingAll")}
+          </span>
+        )}
+        {selectAllError && (
+          <span className="ml-2 truncate text-panel-error" role="status">
+            {selectAllError}
+          </span>
+        )}
       </div>
 
       <div ref={parentRef} className="flex-1 overflow-auto">
@@ -122,11 +177,14 @@ export function PacketList({ packets, selectedIdx, selectedSet, onSelect, loadin
                   <span className="w-28 text-panel-muted">{formatTs(pkt.ts)}</span>
                   <span className="w-36 truncate">{pkt.src}</span>
                   <span className="w-36 truncate">{pkt.dst}</span>
-                  <span className={`w-12 font-medium ${
-                    pkt.proto === "TCP" ? "text-panel-accent" :
-                    pkt.proto === "UDP" ? "text-purple-400" :
-                    "text-panel-muted"
-                  }`}>{pkt.proto}</span>
+                  <span
+                    className={`w-12 font-medium ${getProtocolTextClass(
+                      pkt.proto,
+                      "text-panel-muted",
+                    )}`}
+                  >
+                    {pkt.proto}
+                  </span>
                   <span className="w-12 text-panel-muted">{pkt.length}</span>
                   <span className="flex-1 truncate text-panel-muted/70">
                     {pkt.info}

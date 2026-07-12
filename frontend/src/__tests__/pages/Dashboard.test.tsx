@@ -20,7 +20,7 @@ vi.mock("@/api/client", () => ({
 }));
 
 // Mock the store
-import { useAuthStore } from "@/lib/store";
+import { useAuthStore, useThemeStore } from "@/lib/store";
 
 function renderDashboard() {
   const queryClient = new QueryClient({
@@ -42,6 +42,7 @@ describe("DashboardPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useAuthStore.setState({ user: createMockUser(), loading: false });
+    useThemeStore.getState().setTheme("dark");
     mockGetUser.mockResolvedValue(createMockUser());
   });
 
@@ -59,6 +60,20 @@ describe("DashboardPage", () => {
       renderDashboard();
     });
     expect(await screen.findByText(/drop a/i)).toBeInTheDocument();
+  });
+
+  it("changes the selected theme from the header control", async () => {
+    mockListCaptures.mockResolvedValue({ captures: [], total: 0 });
+    await act(async () => {
+      renderDashboard();
+    });
+
+    const themeSelect = await screen.findByLabelText("Theme");
+    fireEvent.change(themeSelect, { target: { value: "light" } });
+
+    expect(useThemeStore.getState().theme).toBe("light");
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+    expect(localStorage.getItem("pcapgo-theme")).toBe("light");
   });
 
   it('shows "No captures yet" when list is empty', async () => {

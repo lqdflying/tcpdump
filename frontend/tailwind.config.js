@@ -14,6 +14,16 @@ export default {
           success: "rgb(var(--panel-success) / <alpha-value>)",
           warning: "rgb(var(--panel-warning) / <alpha-value>)",
           error: "rgb(var(--panel-error) / <alpha-value>)",
+          focus: "rgb(var(--focus-ring) / <alpha-value>)",
+        },
+        protocol: {
+          tcp: "rgb(var(--protocol-tcp) / <alpha-value>)",
+          udp: "rgb(var(--protocol-udp) / <alpha-value>)",
+          icmp: "rgb(var(--protocol-icmp) / <alpha-value>)",
+          http: "rgb(var(--protocol-http) / <alpha-value>)",
+          tls: "rgb(var(--protocol-tls) / <alpha-value>)",
+          dns: "rgb(var(--protocol-dns) / <alpha-value>)",
+          ssh: "rgb(var(--protocol-ssh) / <alpha-value>)",
         },
       },
       fontFamily: {

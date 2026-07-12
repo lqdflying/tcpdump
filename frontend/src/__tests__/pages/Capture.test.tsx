@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, act, fireEvent } from "@testing-library/react";
+import { render, screen, act, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { CapturePage } from "@/pages/Capture";
@@ -9,6 +9,8 @@ import { createMockCapture } from "../test-setup";
 const mockApiGet = vi.fn();
 const mockGetPackets = vi.fn().mockResolvedValue({ items: [], total: 0, offset: 0, limit: 200 });
 const mockGetSessionPackets = vi.fn().mockResolvedValue({ items: [], total: 0, offset: 0, limit: 100, src_geo: { country: null, country_code: null, country_flag: null }, dst_geo: { country: null, country_code: null, country_flag: null } });
+const mockGetAllPacketIndices = vi.fn().mockResolvedValue([]);
+const mockGetAllSessionPacketIndices = vi.fn().mockResolvedValue([]);
 const mockGetStatistics = vi.fn().mockResolvedValue(null);
 const mockStreamExplainPackets = vi.fn();
 
@@ -17,7 +19,9 @@ vi.mock("@/api/client", () => ({
     get: (...args: any[]) => mockApiGet(...args),
   },
   getPackets: (...args: any[]) => mockGetPackets(...args),
+  getAllPacketIndices: (...args: any[]) => mockGetAllPacketIndices(...args),
   getSessionPackets: (...args: any[]) => mockGetSessionPackets(...args),
+  getAllSessionPacketIndices: (...args: any[]) => mockGetAllSessionPacketIndices(...args),
   getPacketDetail: vi.fn().mockResolvedValue(null),
   getStatistics: (...args: any[]) => mockGetStatistics(...args),
   packetsExportUrl: vi.fn().mockReturnValue("/api/captures/test/export?format=csv"),
@@ -25,7 +29,7 @@ vi.mock("@/api/client", () => ({
 }));
 
 // Mock store
-import { useCaptureStore, useAIDockStore } from "@/lib/store";
+import { useCaptureStore, useAIDockStore, useThemeStore } from "@/lib/store";
 
 function renderCapturePage(captureId = "test-capture-id") {
   const queryClient = new QueryClient({
@@ -57,7 +61,10 @@ describe("CapturePage", () => {
       connectionFilter: null,
     });
     useAIDockStore.setState({ aiDockOpen: false, aiPoppedOut: false });
+    useThemeStore.getState().setTheme("dark");
     mockGetPackets.mockResolvedValue({ items: [], total: 0, offset: 0, limit: 200 });
+    mockGetAllPacketIndices.mockResolvedValue([]);
+    mockGetAllSessionPacketIndices.mockResolvedValue([]);
     mockGetStatistics.mockResolvedValue(null);
     mockGetSessionPackets.mockResolvedValue({
       items: [],
@@ -111,6 +118,19 @@ describe("CapturePage", () => {
     expect(screen.getByText("Statistics")).toBeInTheDocument();
   });
 
+  it("changes the selected theme from the capture toolbar", async () => {
+    await act(async () => {
+      renderCapturePage();
+    });
+
+    const themeSelect = await screen.findByLabelText("Theme");
+    fireEvent.change(themeSelect, { target: { value: "obsidian" } });
+
+    expect(useThemeStore.getState().theme).toBe("obsidian");
+    expect(document.documentElement.getAttribute("data-theme")).toBe("obsidian");
+    expect(localStorage.getItem("pcapgo-theme")).toBe("obsidian");
+  });
+
   it("shows protocol filter dropdown in packets view", async () => {
     await act(async () => {
       renderCapturePage();
@@ -152,25 +172,110 @@ describe("CapturePage", () => {
     expect(screen.getByLabelText("Next page")).toBeInTheDocument();
   });
 
-  it("shows Terminal icon for capture command panel toggle", async () => {
+  it("shows a labeled accessible AI Tools button", async () => {
     await act(async () => {
       renderCapturePage();
     });
     await screen.findByText("test.pcap");
-    const toggleBtn = screen.getByTitle("Open AI Tools panel");
-    expect(toggleBtn).toBeInTheDocument();
+    const toggleBtn = screen.getByRole("button", { name: "AI Tools" });
+    expect(toggleBtn).toHaveAttribute("title", "Open AI Tools panel");
+    expect(toggleBtn).toHaveAttribute("aria-expanded", "false");
+    expect(toggleBtn).toHaveAttribute("aria-controls", "capture-ai-tools-panel");
   });
 
-  it("clicking terminal icon toggles AI Tools panel", async () => {
+  it("updates AI Tools expanded state when the panel opens", async () => {
     await act(async () => {
       renderCapturePage();
     });
     await screen.findByText("test.pcap");
-    const toggleBtn = screen.getByTitle("Open AI Tools panel");
+    const toggleBtn = screen.getByRole("button", { name: "AI Tools" });
     await act(async () => {
       fireEvent.click(toggleBtn);
     });
-    expect(screen.getByText("AI Tools")).toBeInTheDocument();
+    expect(toggleBtn).toHaveAttribute("aria-expanded", "true");
+    expect(toggleBtn).toHaveAttribute("title", "Close AI Tools panel");
+    expect(document.getElementById("capture-ai-tools-panel")).toBeInTheDocument();
+  });
+
+  it("selects all packets matching the active protocol and search filters", async () => {
+    mockGetAllPacketIndices.mockResolvedValue([901, 12, 350, 12]);
+
+    await act(async () => {
+      renderCapturePage();
+    });
+    await screen.findByText("test.pcap");
+
+    fireEvent.change(screen.getByLabelText("Filter by protocol"), {
+      target: { value: "tcp" },
+    });
+    fireEvent.change(screen.getByLabelText("Search packets"), {
+      target: { value: "reset" },
+    });
+
+    await waitFor(() => {
+      expect(mockGetPackets).toHaveBeenCalledWith(
+        "test-capture-id",
+        0,
+        100,
+        "tcp",
+        "reset",
+      );
+    });
+
+    fireEvent.keyDown(screen.getByRole("grid", { name: "Packet list" }), {
+      key: "a",
+      ctrlKey: true,
+    });
+
+    await waitFor(() => {
+      expect(mockGetAllPacketIndices).toHaveBeenCalledWith(
+        "test-capture-id",
+        "tcp",
+        "reset",
+      );
+      expect(useCaptureStore.getState().selectedIndices).toEqual([12, 350, 901]);
+      expect(useCaptureStore.getState().selectedPacketIdx).toBe(12);
+    });
+  });
+
+  it("allows a new bulk selection after the active filter changes", async () => {
+    let resolveFirstRequest: ((indices: number[]) => void) | undefined;
+    const firstRequest = new Promise<number[]>((resolve) => {
+      resolveFirstRequest = resolve;
+    });
+    mockGetAllPacketIndices
+      .mockReturnValueOnce(firstRequest)
+      .mockResolvedValueOnce([8, 3]);
+
+    await act(async () => {
+      renderCapturePage();
+    });
+    await screen.findByText("test.pcap");
+
+    const packetGrid = screen.getByRole("grid", { name: "Packet list" });
+    fireEvent.keyDown(packetGrid, { key: "a", ctrlKey: true });
+    await waitFor(() => {
+      expect(mockGetAllPacketIndices).toHaveBeenCalledTimes(1);
+    });
+
+    fireEvent.change(screen.getByLabelText("Filter by protocol"), {
+      target: { value: "tcp" },
+    });
+    fireEvent.keyDown(screen.getByRole("grid", { name: "Packet list" }), {
+      key: "a",
+      ctrlKey: true,
+    });
+
+    await waitFor(() => {
+      expect(mockGetAllPacketIndices).toHaveBeenCalledTimes(2);
+      expect(useCaptureStore.getState().selectedIndices).toEqual([3, 8]);
+    });
+
+    resolveFirstRequest?.([99]);
+    await act(async () => {
+      await firstRequest;
+    });
+    expect(useCaptureStore.getState().selectedIndices).toEqual([3, 8]);
   });
 
   it("surfaces the backend error when Explain fails (e.g. LLM not configured)", async () => {
@@ -245,6 +350,7 @@ describe("CapturePage", () => {
       src_geo: { country: null, country_code: null, country_flag: null },
       dst_geo: { country: null, country_code: null, country_flag: null },
     });
+    mockGetAllSessionPacketIndices.mockResolvedValue([33, 7, 18]);
 
     await act(async () => {
       renderCapturePage();
@@ -276,7 +382,31 @@ describe("CapturePage", () => {
     expect(screen.getByLabelText("Search packets")).toBeDisabled();
     expect(screen.getByLabelText("Filter by protocol")).toBeDisabled();
     expect(screen.queryByLabelText("Export packets as CSV")).not.toBeInTheDocument();
-    expect(screen.queryByText("AI Tools")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "AI Tools" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+
+    fireEvent.keyDown(screen.getByRole("grid", { name: "Packet list" }), {
+      key: "a",
+      metaKey: true,
+    });
+
+    await waitFor(() => {
+      expect(mockGetAllSessionPacketIndices).toHaveBeenCalledWith(
+        "test-capture-id",
+        {
+          src_ip: "10.0.0.1",
+          src_port: 443,
+          dst_ip: "10.0.0.2",
+          dst_port: 54321,
+          proto: "tcp",
+        },
+      );
+      expect(mockGetAllPacketIndices).not.toHaveBeenCalled();
+      expect(useCaptureStore.getState().selectedIndices).toEqual([7, 18, 33]);
+      expect(useCaptureStore.getState().selectedPacketIdx).toBe(7);
+    });
 
     await act(async () => {
       fireEvent.click(screen.getByLabelText("Clear connection filter"));

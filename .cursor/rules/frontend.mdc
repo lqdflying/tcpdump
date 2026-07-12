@@ -1,6 +1,6 @@
 ---
-description: Frontend conventions for React/TypeScript code
-globs: frontend/**/*.{ts,tsx}
+description: Frontend development, Vite, React, TypeScript, and theme conventions
+globs: frontend/**/*.{ts,tsx,css,js}
 alwaysApply: false
 ---
 
@@ -11,9 +11,15 @@ React 18, TypeScript, Vite, Tailwind CSS, TanStack Query, TanStack Virtual, axio
 
 ## Dev Server
 ```bash
-cd frontend && npm install && npm run dev
+cd /home/opc/pcapGo/frontend
+npm install
+npm run dev -- --host 0.0.0.0
 ```
-Runs on `http://localhost:5173`, proxies `/api` and `/auth` to backend at `localhost:8000`.
+- Run `npm install` once, or again after `package-lock.json` changes.
+- Use `--host 0.0.0.0` when testing through Cursor's browser or another machine; plain `npm run dev` binds to loopback.
+- Vite runs on `http://localhost:5173` by default. Use `--port <port>` only when 5173 is already occupied.
+- The Vite proxy forwards `/api` and `/auth` to the backend at `http://localhost:8000`; start the backend separately when exercising authenticated or capture workflows.
+- Before starting another server, inspect existing terminal sessions and reuse a healthy Vite process. Stop temporary servers after visual verification.
 
 ## Key Components
 - `Uploader` — drag-and-drop pcap file upload (accepts `.pcap`, `.pcapng`, `.cap`, including tcpdump rotated suffixes).
@@ -61,7 +67,16 @@ Runs on `http://localhost:5173`, proxies `/api` and `/auth` to backend at `local
 
 ## Styling
 - Tailwind CSS with a theme system (`dark` | `light` | `obsidian`) driven by a `data-theme` attribute on `<html>`; `applyTheme` in `useThemeStore` sets it. Theme tokens are defined per-theme in `tailwind.config.js` / `src/index.css`.
-- Color tokens are `panel-bg`, `panel-header`, `panel-border`, `panel-text`, `panel-muted`, `panel-accent`, `panel-success`, `panel-warning`, `panel-error`.
+- Theme policy:
+  - `dark` is the default cool blue-gray theme: softened navy panels, readable pale text, and blue accents. It must not collapse into near-black surfaces.
+  - `light` is a restrained cool gray theme: slightly tinted backgrounds and dark readable text. It must not use pure white panels or excessive glare.
+  - `obsidian` is a warm charcoal theme: lifted gray panels, warm text, and orange accents. It must remain distinct from `dark` without becoming black.
+  - Preserve WCAG AA contrast for normal text, controls, focus states, and protocol labels across all three themes.
+- `useThemeStore` persists the selected theme under `pcapgo-theme`, defaults to `dark`, and synchronizes it with the `<html>` `data-theme` attribute.
+- Use semantic Tailwind tokens for shared UI colors: `panel-bg`, `panel-header`, `panel-border`, `panel-text`, `panel-muted`, `panel-accent`, `panel-success`, `panel-warning`, `panel-error`, and `panel-focus`.
+- Use `protocol.{tcp,udp,icmp,http,tls,dns,ssh}` tokens through `getProtocolTextClass` for protocol text. Add new protocol colors to the shared mapping and all three theme palettes.
+- Use `modal-scrim` for modal overlays, `focus-visible` styles backed by `--focus-ring`, and `.tr-*` row tokens for packet state colors.
+- Do not introduce fixed `bg-black/*`, `text-purple-*`, or one-theme-only protocol/overlay colors when a semantic token exists.
 - Default font is a monospace stack (`JetBrains Mono`, `Fira Code`).
 - Wireshark-style row colors are defined in `src/index.css` (`.tr-tcp`, `.tr-udp`, `.tr-icmp`, `.tr-selected`).
 - `captureCommandBuilder.ts` shell-quotes free-text values (`shellQuote` / `shellQuoteIfNeeded`) so interface/file/path/BPF values with spaces or embedded quotes paste safely into a shell.

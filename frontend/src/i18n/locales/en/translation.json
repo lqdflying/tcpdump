@@ -65,6 +65,7 @@
     "previousPage": "Previous page",
     "nextPage": "Next page",
     "packetsSelected": "{{count}} packet(s) selected",
+    "selectAllFailed": "Could not select all matching packets.",
     "explain": "Explain",
     "explainSelected": "Explain selected packets",
     "generatingExplanation": "Generating explanation...",
@@ -125,6 +126,7 @@
     "maxFileSize": "Max file size: 100 MB"
   },
   "packetList": {
+    "label": "Packet list",
     "no": "No.",
     "time": "Time",
     "source": "Source",
@@ -132,7 +134,8 @@
     "proto": "Proto",
     "len": "Len",
     "info": "Info",
-    "loadingPackets": "Loading packets..."
+    "loadingPackets": "Loading packets...",
+    "selectingAll": "Selecting all..."
   },
   "packetTree": {
     "packetDetails": "Packet Details",

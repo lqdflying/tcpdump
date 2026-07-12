@@ -10,72 +10,108 @@
 
 :root,
 html[data-theme="dark"] {
-  --panel-bg: 30 30 46;
-  --panel-header: 24 24 37;
-  --panel-border: 49 50 68;
-  --panel-text: 205 214 244;
-  --panel-muted: 108 112 134;
+  color-scheme: dark;
+
+  --panel-bg: 31 33 49;
+  --panel-header: 39 42 61;
+  --panel-border: 61 65 88;
+  --panel-text: 224 228 244;
+  --panel-muted: 151 158 184;
   --panel-accent: 137 180 250;
   --panel-success: 166 227 161;
-  --panel-warning: 249 226 175;
+  --panel-warning: 240 205 137;
   --panel-error: 243 139 168;
 
-  --scrollbar-track: #181825;
-  --scrollbar-thumb: #313244;
-  --scrollbar-thumb-hover: #45475a;
+  --focus-ring: 137 180 250;
+  --modal-scrim: rgba(12, 13, 22, 0.64);
+  --protocol-tcp: 137 180 250;
+  --protocol-udp: 192 132 252;
+  --protocol-icmp: 243 139 168;
+  --protocol-http: 166 227 161;
+  --protocol-tls: 240 205 137;
+  --protocol-dns: 250 179 135;
+  --protocol-ssh: 137 220 235;
+
+  --scrollbar-track: #272a3d;
+  --scrollbar-thumb: #4a4f69;
+  --scrollbar-thumb-hover: #616985;
   --resize-hover: #89b4fa;
 
-  --row-tcp: rgba(162, 210, 255, 0.06);
-  --row-udp: rgba(180, 137, 255, 0.06);
-  --row-icmp: rgba(255, 182, 184, 0.06);
-  --row-other: rgba(202, 211, 245, 0.04);
-  --row-selected: rgba(137, 180, 250, 0.15);
+  --row-tcp: rgba(137, 180, 250, 0.08);
+  --row-udp: rgba(180, 137, 255, 0.08);
+  --row-icmp: rgba(243, 139, 168, 0.08);
+  --row-other: rgba(224, 228, 244, 0.04);
+  --row-selected: rgba(137, 180, 250, 0.2);
 }
 
 html[data-theme="light"] {
-  --panel-bg: 255 255 255;
-  --panel-header: 243 244 246;
-  --panel-border: 215 218 224;
-  --panel-text: 31 36 48;
-  --panel-muted: 107 114 128;
-  --panel-accent: 37 99 235;
-  --panel-success: 22 163 74;
-  --panel-warning: 180 83 9;
-  --panel-error: 220 38 38;
+  color-scheme: light;
 
-  --scrollbar-track: #eceef1;
-  --scrollbar-thumb: #cbd0d8;
-  --scrollbar-thumb-hover: #aeb4bf;
-  --resize-hover: #2563eb;
+  --panel-bg: 237 241 246;
+  --panel-header: 249 250 252;
+  --panel-border: 199 207 218;
+  --panel-text: 31 41 55;
+  --panel-muted: 86 98 115;
+  --panel-accent: 30 94 200;
+  --panel-success: 19 122 59;
+  --panel-warning: 161 78 7;
+  --panel-error: 190 24 45;
 
-  --row-tcp: rgba(37, 99, 235, 0.07);
-  --row-udp: rgba(124, 58, 237, 0.07);
-  --row-icmp: rgba(220, 38, 38, 0.07);
-  --row-other: rgba(31, 36, 48, 0.04);
-  --row-selected: rgba(37, 99, 235, 0.16);
+  --focus-ring: 30 94 200;
+  --modal-scrim: rgba(33, 43, 58, 0.38);
+  --protocol-tcp: 30 94 200;
+  --protocol-udp: 101 55 190;
+  --protocol-icmp: 190 24 45;
+  --protocol-http: 19 122 59;
+  --protocol-tls: 139 92 0;
+  --protocol-dns: 161 78 7;
+  --protocol-ssh: 0 112 120;
+
+  --scrollbar-track: #dfe5ec;
+  --scrollbar-thumb: #b4bfcc;
+  --scrollbar-thumb-hover: #909eae;
+  --resize-hover: #1e5ec8;
+
+  --row-tcp: rgba(30, 94, 200, 0.09);
+  --row-udp: rgba(109, 63, 212, 0.08);
+  --row-icmp: rgba(190, 24, 45, 0.08);
+  --row-other: rgba(31, 41, 55, 0.04);
+  --row-selected: rgba(30, 94, 200, 0.17);
 }
 
 html[data-theme="obsidian"] {
-  --panel-bg: 38 38 38;
-  --panel-header: 30 30 30;
-  --panel-border: 58 58 58;
-  --panel-text: 212 212 212;
-  --panel-muted: 136 136 136;
-  --panel-accent: 224 133 63;
-  --panel-success: 140 175 110;
-  --panel-warning: 168 168 74;
-  --panel-error: 201 122 168;
+  color-scheme: dark;
 
-  --scrollbar-track: #1e1e1e;
-  --scrollbar-thumb: #3a3a3a;
-  --scrollbar-thumb-hover: #4a4a4a;
-  --resize-hover: #e0853f;
+  --panel-bg: 45 48 52;
+  --panel-header: 54 58 63;
+  --panel-border: 80 86 93;
+  --panel-text: 231 228 222;
+  --panel-muted: 174 170 163;
+  --panel-accent: 226 148 84;
+  --panel-success: 159 189 130;
+  --panel-warning: 209 188 117;
+  --panel-error: 222 150 180;
 
-  --row-tcp: rgba(224, 133, 63, 0.07);
-  --row-udp: rgba(201, 122, 168, 0.06);
-  --row-icmp: rgba(217, 107, 107, 0.07);
-  --row-other: rgba(212, 212, 212, 0.04);
-  --row-selected: rgba(224, 133, 63, 0.16);
+  --focus-ring: 226 148 84;
+  --modal-scrim: rgba(25, 27, 29, 0.58);
+  --protocol-tcp: 226 148 84;
+  --protocol-udp: 202 158 230;
+  --protocol-icmp: 222 150 180;
+  --protocol-http: 159 189 130;
+  --protocol-tls: 209 188 117;
+  --protocol-dns: 235 168 103;
+  --protocol-ssh: 120 194 198;
+
+  --scrollbar-track: #363a3f;
+  --scrollbar-thumb: #555b62;
+  --scrollbar-thumb-hover: #6a7179;
+  --resize-hover: #e29454;
+
+  --row-tcp: rgba(226, 148, 84, 0.09);
+  --row-udp: rgba(210, 138, 169, 0.08);
+  --row-icmp: rgba(222, 150, 180, 0.08);
+  --row-other: rgba(231, 228, 222, 0.04);
+  --row-selected: rgba(226, 148, 84, 0.18);
 }
 
 * {
@@ -90,7 +126,18 @@ html, body, #root {
 }
 
 body {
+  background-color: rgb(var(--panel-bg));
+  color: rgb(var(--panel-text));
   font-family: "JetBrains Mono", "Fira Code", monospace;
+}
+
+:focus-visible:focus {
+  outline: 2px solid rgb(var(--focus-ring));
+  outline-offset: 2px;
+}
+
+.modal-scrim {
+  background-color: var(--modal-scrim);
 }
 
 /* Scrollbar styling */
@@ -116,7 +163,10 @@ body {
 .tr-other { background-color: var(--row-other); }
 
 /* Selected row */
-.tr-selected { background-color: var(--row-selected) !important; }
+.tr-selected {
+  background-color: var(--row-selected) !important;
+  box-shadow: inset 3px 0 0 rgb(var(--panel-accent));
+}
 
 /* Resizable panels handle */
 [data-panel-group] > [data-resize-handle] {

@@ -9,6 +9,7 @@ import {
   formatTimestamp,
   type SortDir,
 } from "./shared";
+import { getProtocolTextClass } from "../../lib/protocolColors";
 
 type SortKey =
   | "proto"
@@ -17,17 +18,6 @@ type SortKey =
   | "session_count"
   | "avg_packet_size"
   | "percentage_packets";
-
-const PROTO_COLORS: Record<string, string> = {
-  TCP: "text-panel-accent",
-  UDP: "text-purple-400",
-  ICMP: "text-red-400",
-  HTTP: "text-green-400",
-  TLS: "text-yellow-400",
-  DNS: "text-orange-400",
-  SSH: "text-cyan-400",
-  HTTPS: "text-yellow-400",
-};
 
 export function ProtocolStatsView({
   entries,
@@ -120,9 +110,7 @@ export function ProtocolStatsView({
               >
                 <td className="py-1.5 pr-2">
                   <span
-                    className={`font-medium ${
-                      PROTO_COLORS[e.proto.toUpperCase()] ?? "text-panel-text"
-                    }`}
+                    className={`font-medium ${getProtocolTextClass(e.proto)}`}
                   >
                     {e.proto.toUpperCase()}
                   </span>

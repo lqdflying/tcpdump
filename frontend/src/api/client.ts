@@ -210,6 +210,19 @@ export interface SessionPacketsResponse {
   dst_geo: GeoInfo;
 }
 
+export interface SessionPacketFilter {
+  src_ip: string;
+  src_port: number;
+  dst_ip: string;
+  dst_port: number;
+  proto: string;
+}
+
+export interface SessionPacketsQuery extends SessionPacketFilter {
+  offset?: number;
+  limit?: number;
+}
+
 export interface FollowStreamSegment {
   direction: "client" | "server";
   ts: number;
@@ -272,6 +285,8 @@ export interface PacketListEnvelope {
   limit: number;
 }
 
+const MAX_PACKET_LIST_LIMIT = 10_000;
+
 // API helpers
 export async function getUser(): Promise<User> {
   const { data } = await api.get("/auth/me");
@@ -321,6 +336,33 @@ export async function getPackets(
   if (q) params.set("q", q);
   const { data } = await api.get(`/api/captures/${captureId}/packets?${params}`);
   return data;
+}
+
+async function collectAllPacketIndices(
+  fetchPage: (offset: number, limit: number) => Promise<PacketListEnvelope>,
+): Promise<number[]> {
+  const packetIndices: number[] = [];
+  let offset = 0;
+  let total = 0;
+
+  do {
+    const page = await fetchPage(offset, MAX_PACKET_LIST_LIMIT);
+    packetIndices.push(...page.items.map((packet) => packet.idx));
+    total = Math.max(0, page.total);
+    offset += MAX_PACKET_LIST_LIMIT;
+  } while (offset < total);
+
+  return packetIndices;
+}
+
+export async function getAllPacketIndices(
+  captureId: string,
+  proto: string = "",
+  q: string = "",
+): Promise<number[]> {
+  return collectAllPacketIndices((offset, limit) =>
+    getPackets(captureId, offset, limit, proto, q),
+  );
 }
 
 // Build the export URL so the browser can download it directly (the cookie
@@ -561,15 +603,7 @@ export async function getFollowStream(
 
 export async function getSessionPackets(
   captureId: string,
-  params: {
-    src_ip: string;
-    src_port: number;
-    dst_ip: string;
-    dst_port: number;
-    proto: string;
-    offset?: number;
-    limit?: number;
-  }
+  params: SessionPacketsQuery,
 ): Promise<SessionPacketsResponse> {
   const query = new URLSearchParams({
     src_ip: params.src_ip,
@@ -582,6 +616,19 @@ export async function getSessionPackets(
   if (params.limit != null) query.set("limit", String(params.limit));
   const { data } = await api.get(`/api/captures/${captureId}/session-packets?${query}`);
   return data;
+}
+
+export async function getAllSessionPacketIndices(
+  captureId: string,
+  filter: SessionPacketFilter,
+): Promise<number[]> {
+  return collectAllPacketIndices((offset, limit) =>
+    getSessionPackets(captureId, {
+      ...filter,
+      offset,
+      limit,
+    }),
+  );
 }
 
 export async function getStatistics(

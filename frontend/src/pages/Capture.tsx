@@ -22,7 +22,9 @@ import {
 } from "lucide-react";
 import {
   getPackets,
+  getAllPacketIndices,
   getSessionPackets,
+  getAllSessionPacketIndices,
   getPacketDetail,
   getStatistics,
   packetsExportUrl,
@@ -44,6 +46,7 @@ import { FollowStream } from "../components/FollowStream";
 import { SessionView } from "../components/SessionView";
 
 const PAGE_SIZE_OPTIONS = [50, 100, 200, 500];
+const AI_TOOLS_PANEL_ID = "capture-ai-tools-panel";
 const PROTOCOL_OPTIONS: { value: string; label?: string; labelKey?: string }[] = [
   { value: "", labelKey: "capture.all" },
   { value: "tcp", label: "TCP" },
@@ -87,6 +90,7 @@ export function CapturePage() {
     selectedPacketIdx,
     selectedIndices,
     selectPacket,
+    setSelection,
     filterProto,
     setFilterProto,
     connectionFilter,
@@ -114,12 +118,16 @@ export function CapturePage() {
   const [ioMetric, setIoMetric] = useState<"packets" | "bytes">("packets");
   const [search, setSearch] = useState("");
   const [appliedSearch, setAppliedSearch] = useState("");
+  const [selectAllLoading, setSelectAllLoading] = useState(false);
+  const [selectAllError, setSelectAllError] = useState<string | null>(null);
   const [followConv, setFollowConv] = useState<ConversationStats | null>(null);
   const [sessionConv, setSessionConv] = useState<ConversationStats | null>(null);
   const [explainText, setExplainText] = useState("");
   const [explainStreaming, setExplainStreaming] = useState(false);
   const [explainError, setExplainError] = useState<string | null>(null);
   const explainAbortRef = useRef<AbortController | null>(null);
+  const selectAllRequestRef = useRef(0);
+  const selectAllInFlightRef = useRef(false);
 
   useEffect(() => {
     const timer = setTimeout(() => setAppliedSearch(search), 300);
@@ -173,6 +181,13 @@ export function CapturePage() {
   useEffect(() => {
     setPage(0);
   }, [filterProto, appliedSearch, pageSize, connectionFilter]);
+
+  useEffect(() => {
+    selectAllRequestRef.current += 1;
+    selectAllInFlightRef.current = false;
+    setSelectAllLoading(false);
+    setSelectAllError(null);
+  }, [id, filterProto, appliedSearch, connectionFilter]);
 
   useEffect(() => {
     clearConnectionFilter();
@@ -241,6 +256,50 @@ export function CapturePage() {
     setIoMetric(metric);
   };
 
+  const selectAllFilteredPackets = useCallback(async () => {
+    if (!id || selectAllInFlightRef.current) return;
+
+    const requestId = ++selectAllRequestRef.current;
+    selectAllInFlightRef.current = true;
+    setSelectAllLoading(true);
+    setSelectAllError(null);
+
+    try {
+      const indices = connectionFilter
+        ? await getAllSessionPacketIndices(id, {
+            src_ip: connectionFilter.src_ip,
+            src_port: connectionFilter.src_port,
+            dst_ip: connectionFilter.dst_ip,
+            dst_port: connectionFilter.dst_port,
+            proto: connectionFilter.proto,
+          })
+        : await getAllPacketIndices(id, filterProto, appliedSearch);
+
+      if (requestId !== selectAllRequestRef.current || indices.length === 0) {
+        return;
+      }
+
+      const uniqueIndices = [...new Set(indices)].sort((a, b) => a - b);
+      setSelection(uniqueIndices, uniqueIndices[0]);
+    } catch {
+      if (requestId === selectAllRequestRef.current) {
+        setSelectAllError(t("capture.selectAllFailed"));
+      }
+    } finally {
+      if (requestId === selectAllRequestRef.current) {
+        setSelectAllLoading(false);
+        selectAllInFlightRef.current = false;
+      }
+    }
+  }, [
+    id,
+    connectionFilter,
+    filterProto,
+    appliedSearch,
+    setSelection,
+    t,
+  ]);
+
   const explainSelected = useCallback(async () => {
     if (!selectedIndices.length || explainStreaming || !id) return;
     setExplainText("");
@@ -285,7 +344,9 @@ export function CapturePage() {
   };
 
   const captureCommandPanel = id ? (
-    <CaptureCommandPanel captureId={id} />
+    <div id={AI_TOOLS_PANEL_ID} className="h-full">
+      <CaptureCommandPanel captureId={id} />
+    </div>
   ) : null;
 
   return (
@@ -351,13 +412,16 @@ export function CapturePage() {
               <button
                 onClick={() => setAiDockOpen(!aiDockOpen)}
                 title={aiDockOpen ? t("capture.closeAiPanel") : t("capture.openAiPanel")}
-                className={`rounded-lg p-1.5 transition ${
+                aria-controls={AI_TOOLS_PANEL_ID}
+                aria-expanded={aiDockOpen}
+                className={`inline-flex items-center gap-1.5 rounded border px-2 py-1 text-xs font-medium transition ${
                   aiDockOpen
-                    ? "bg-panel-accent/20 text-panel-accent"
-                    : "text-panel-muted hover:bg-panel-border hover:text-panel-text"
+                    ? "border-panel-accent/40 bg-panel-accent/20 text-panel-accent"
+                    : "border-panel-border text-panel-muted hover:bg-panel-border hover:text-panel-text"
                 }`}
               >
-                <Terminal className="h-4 w-4" />
+                <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t("capture.aiTools")}</span>
               </button>
               {aiDockOpen && (
                 <button
@@ -470,6 +534,9 @@ export function CapturePage() {
                         selectedIdx={selectedPacketIdx}
                         selectedSet={selectedSet}
                         onSelect={selectPacket}
+                        onSelectAll={selectAllFilteredPackets}
+                        selectAllLoading={selectAllLoading}
+                        selectAllError={selectAllError}
                         loading={packetsQuery.isLoading}
                       />
                       {/* Selection actions: explain */}

@@ -65,6 +65,7 @@
     "previousPage": "上一页",
     "nextPage": "下一页",
     "packetsSelected": "已选择 {{count}} 个数据包",
+    "selectAllFailed": "无法选择所有匹配的数据包。",
     "explain": "解释",
     "explainSelected": "解释选中的数据包",
     "generatingExplanation": "正在生成解释...",
@@ -125,6 +126,7 @@
     "maxFileSize": "最大文件大小：100 MB"
   },
   "packetList": {
+    "label": "数据包列表",
     "no": "序号",
     "time": "时间",
     "source": "源地址",
@@ -132,7 +134,8 @@
     "proto": "协议",
     "len": "长度",
     "info": "信息",
-    "loadingPackets": "加载数据包中..."
+    "loadingPackets": "加载数据包中...",
+    "selectingAll": "正在全选..."
   },
   "packetTree": {
     "packetDetails": "数据包详情",

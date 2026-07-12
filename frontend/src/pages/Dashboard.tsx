@@ -322,7 +322,7 @@ export function DashboardPage() {
 
       {/* Capture Command modal */}
       {showCaptureCommand && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+        <div className="modal-scrim fixed inset-0 z-50 flex items-center justify-center">
           <div className="relative flex h-[80vh] w-[600px] max-w-[90vw] flex-col overflow-hidden rounded-xl border border-panel-border bg-panel-bg shadow-2xl">
             <div className="flex items-center justify-between border-b border-panel-border bg-panel-header px-4 py-2">
               <span className="text-sm font-medium text-panel-text">{t("dashboard.captureCommandGenerator")}</span>

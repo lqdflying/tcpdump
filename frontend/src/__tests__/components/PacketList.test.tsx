@@ -132,4 +132,97 @@ describe("PacketList", () => {
     );
     expect(scrollToIndex).not.toHaveBeenCalled();
   });
+
+  it("requests bulk selection for Ctrl+A from the packet grid", () => {
+    const onSelectAll = vi.fn();
+    render(
+      <PacketList
+        packets={packets}
+        selectedIdx={null}
+        selectedSet={new Set()}
+        onSelect={mockOnSelect}
+        onSelectAll={onSelectAll}
+        loading={false}
+      />,
+    );
+
+    const packetGrid = screen.getByRole("grid", { name: "Packet list" });
+    const eventCancelled = !fireEvent.keyDown(packetGrid, {
+      key: "a",
+      ctrlKey: true,
+      cancelable: true,
+    });
+
+    expect(eventCancelled).toBe(true);
+    expect(onSelectAll).toHaveBeenCalledTimes(1);
+  });
+
+  it("requests bulk selection for Cmd+A from a focused packet row", () => {
+    const onSelectAll = vi.fn();
+    virtualCount = packets.length;
+    visibleIndices = [0, 1, 2];
+    render(
+      <PacketList
+        packets={packets}
+        selectedIdx={null}
+        selectedSet={new Set()}
+        onSelect={mockOnSelect}
+        onSelectAll={onSelectAll}
+        loading={false}
+      />,
+    );
+
+    fireEvent.keyDown(screen.getByText("DNS query").closest('[role="row"]')!, {
+      key: "A",
+      metaKey: true,
+    });
+
+    expect(onSelectAll).toHaveBeenCalledTimes(1);
+  });
+
+  it("preserves native Ctrl+A behavior for editable descendants", () => {
+    const onSelectAll = vi.fn();
+    const { container } = render(
+      <PacketList
+        packets={[]}
+        selectedIdx={null}
+        selectedSet={new Set()}
+        onSelect={mockOnSelect}
+        onSelectAll={onSelectAll}
+        loading={false}
+      />,
+    );
+    const packetGrid = screen.getByRole("grid", { name: "Packet list" });
+    const input = document.createElement("input");
+    packetGrid.appendChild(input);
+
+    const eventCancelled = !fireEvent.keyDown(input, {
+      key: "a",
+      ctrlKey: true,
+      cancelable: true,
+    });
+
+    expect(eventCancelled).toBe(false);
+    expect(onSelectAll).not.toHaveBeenCalled();
+    expect(container).toContainElement(input);
+  });
+
+  it("announces when bulk selection is loading", () => {
+    render(
+      <PacketList
+        packets={[]}
+        selectedIdx={null}
+        selectedSet={new Set()}
+        onSelect={mockOnSelect}
+        selectAllLoading
+        loading={false}
+      />,
+    );
+
+    expect(screen.getByRole("grid", { name: "Packet list" })).toHaveAttribute(
+      "aria-busy",
+      "true",
+    );
+    expect(screen.getByText("Selecting all...")).toBeInTheDocument();
+  });
 });

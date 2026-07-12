@@ -93,6 +93,17 @@ describe("useThemeStore", () => {
     expect(document.documentElement.getAttribute("data-theme")).toBe("obsidian");
   });
 
+  it.each(["dark", "light", "obsidian"] as const)(
+    "setTheme('%s') updates the document theme and persists the selection",
+    (theme) => {
+      useThemeStore.getState().setTheme(theme);
+
+      expect(useThemeStore.getState().theme).toBe(theme);
+      expect(document.documentElement.getAttribute("data-theme")).toBe(theme);
+      expect(localStorage.getItem("pcapgo-theme")).toBe(theme);
+    },
+  );
+
   it("setTheme('light') persists to localStorage", () => {
     useThemeStore.getState().setTheme("light");
     expect(localStorage.getItem("pcapgo-theme")).toBe("light");

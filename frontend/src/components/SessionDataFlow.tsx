@@ -8,6 +8,7 @@ import { PacketTree } from "./PacketTree";
 import { HexViewer } from "./HexViewer";
 import { FlagIcon } from "./stats/FlagIcon";
 import { formatBytes } from "./stats/shared";
+import { getProtocolTextClass } from "../lib/protocolColors";
 
 interface Props {
   captureId: string;
@@ -20,15 +21,6 @@ interface Props {
   offset: number;
   limit: number;
   onPageChange?: (offset: number) => void;
-}
-
-function protoColor(proto: string) {
-  const p = proto.toLowerCase();
-  if (p === "tcp") return "text-blue-400";
-  if (p === "udp") return "text-green-400";
-  if (p === "icmp") return "text-yellow-400";
-  if (p === "dns" || p === "tls" || p === "http") return "text-purple-400";
-  return "text-panel-text";
 }
 
 export function SessionDataFlow({
@@ -119,7 +111,7 @@ export function SessionDataFlow({
                         <td className="px-2 py-1 tabular-nums text-panel-muted">
                           {pkt.ts.toFixed(6)}
                         </td>
-                        <td className={`px-2 py-1 ${protoColor(pkt.proto)}`}>
+                        <td className={`px-2 py-1 ${getProtocolTextClass(pkt.proto)}`}>
                           {pkt.proto}
                         </td>
                         <td className="px-2 py-1 text-right tabular-nums">
